@@ -2,7 +2,7 @@
 
 ## Purpose and boundaries
 
-Maintain the original source-only Elden Ring custom music build system. All music, game data, dependencies, generated reports, and packages must remain outside the checkout. Never attempt external music acquisition. See docs/contributing.md for the publication allowlist.
+Maintain the original source-only Elden Vins custom music build system. All music, game data, dependencies, generated reports, and packages must remain outside the checkout. Never attempt external music acquisition. See docs/contributing.md for the publication allowlist.
 
 Source files are under src/python and src/dotnet; the compatibility profile is profiles/vins-1.9.1. The Python entry point is src/python/build.py.
 

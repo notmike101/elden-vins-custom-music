@@ -1,6 +1,6 @@
-# Elden Ring Custom Music
+# Elden Vins Custom Music
 
-Build your own local soundtrack package for **Elden Ring + Shadow of the Erdtree**, including separate boss phases, repeat encounters and the title screen. The toolkit generates custom Wwise routes, event patches and streamed WEM files from your own recordings.
+Build your own local soundtrack package for **Elden Vins**, an Elden Ring + Shadow of the Erdtree mod, including separate boss phases, repeat encounters and the title screen. The toolkit generates custom Wwise routes, event patches and streamed WEM files from your own recordings.
 
 **No music, proprietary game assets, prebuilt game modifications, or third-party binaries are distributed here.** Supply your own authorized local audio and game/mod installation. The generated package is private to its builder.
 
