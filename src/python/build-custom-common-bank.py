@@ -1,4 +1,5 @@
 from workspace import workspace
+from bank_levels import compensate_track_volumes, hierarchy
 import copy,hashlib,json,pathlib,shutil,subprocess,math,sys
 r=workspace()
 d=r/(sys.argv[1] if len(sys.argv)>1 else 'custom-common-candidate'); package=d/'package'; sd=package/'sd';sd.mkdir()
@@ -111,6 +112,11 @@ assert len(ordered)==len(newids)
 existing=[o for o in objs if o['id'].get('Hash') not in newids]
 pos=next(i for i,o in enumerate(existing) if o['id'].get('Hash')==1001573296)
 objs[:]=existing[:pos]+ordered+existing[pos:]
+# Balance inherited static Wwise gains at the music track leaves, not shared parent nodes.
+targets={route['source_id']:-2.5 for route in json.loads((starter/'starter-manifest.json').read_text())['routes']}
+targets.update({source:-2.5 for source in media.values()})
+gain_report=compensate_track_volumes(data,targets)
+(d/'bank-static-levels.json').write_text(json.dumps(gain_report,indent=2),encoding='utf-8')
 data['sections'][1]['body']['HIRC']['object_count']=len(objs)
 (bankdir/'soundbank.json').write_text(json.dumps(data,ensure_ascii=False),encoding='utf-8')
 packer=r/'tools/yonder-source/external/rewwise/bnk2json.exe'
@@ -120,6 +126,17 @@ subprocess.run([str(packer),str(sd/'cs_smain.bnk')],check=True,capture_output=Tr
 rep=json.loads((sd/'cs_smain/soundbank.json').read_text());idx={x['id'].get('Hash'):x for x in rep['sections'][1]['body']['HIRC']['objects'] if 'Hash'in x['id']}
 assert len(rep['sections'][1]['body']['HIRC']['objects'])==len(objs)
 assert pathmap(idx[1001573296]['body']['MusicSwitchContainer']['tree'])==newroutes
+checked=set()
+for obj in idx.values():
+ track=obj['body'].get('MusicTrack')
+ if not track:continue
+ ids={v['media_information']['source_id'] for v in track['sources']} & targets.keys()
+ if not ids:continue
+ actual=sum(part['volume_db'] for part in hierarchy(obj,idx))
+ assert all(math.isclose(actual,targets[i],abs_tol=1e-5) for i in ids)
+ checked.update(ids)
+assert checked==targets.keys()
+
 for a in routes:
  switch=idx[a['switch_id']]['body']['MusicSwitchContainer'];assert set(pathmap(switch['tree']).values())=={0,*[t['nodes'][0] for t in a['tracks']]}
  for t in a['tracks']:

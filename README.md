@@ -6,17 +6,17 @@ Build your own local soundtrack package for **Elden Vins**, an Elden Ring + Shad
 
 ## Current status
 
-Development preview. The initial implementation routes 283 boss/encounter cues and one title-menu cue for Elden Ring 1.17.2 with Elden Vins 1.9.1 and Mod Engine 3 0.14.0. It has been tested on Steam Deck in isolated offline profiles. The title menu and representative boss/field-boss playback were verified in the initial prototype; **sustained field-boss playback is not yet reliable**. Loudness normalization and a rotating open-world exploration playlist are under development. This repository is the source-only foundation, not a claim that every encounter has been playtested.
+Development preview. The initial implementation routes 283 boss/encounter cues and one title-menu cue for Elden Ring 1.17.2 with Elden Vins 1.9.1 and Mod Engine 3 0.14.0. It has been tested on Steam Deck in isolated offline profiles. The title menu and representative boss/field-boss playback were verified in the initial prototype. The initial preview had a field-boss early-stop regression; this update replaces the circular field-BGM check and has demonstrated 116 seconds of continuous, advancing playback during a representative Tree Sentinel fight. Retreat timing and retry passed in isolated testing; a second native reset fix restores exploration after field combat in a stationary A/B test. The broader encounter matrix remains under validation. Loudness normalization and a rotating open-world exploration playlist are implemented; isolated native playback has demonstrated a complete synthetic exploration cycle. Broader native behavior is still being validated. This repository is the source-only foundation, not a claim that every encounter has been playtested.
 
 | Feature | Status |
 |---|---|
 | Main bosses and supported phases | Routed; representative native tests |
 | Dungeon/evergaol/Vins-specific encounters | Route generation and patch readback implemented |
-| Open-world field bosses | Known intermittent/early-stop issue; under investigation |
+| Open-world field bosses | [Feedback-loop fix](docs/field-bosses.md); representative sustained playback demonstrated |
 | Title menu | Native playback demonstrated |
 | Local audio conversion and independent WEM decode | Implemented |
-| Loudness matching | In progress |
-| Ambient exploration rotation | In progress |
+| Loudness matching | Source normalization, decoded verification and static bank gain compensation |
+| Ambient exploration rotation | Opt-in builder, structural validation and native synthetic cycling, boss interruption and stationary postcombat resume demonstrated; broader checks pending |
 | Standalone release / vanilla-only profile | Not yet supported |
 
 This is not a multiplayer/online mod. It should run offline, with its own save profile. Never replace your unmodded game installation or your normal save.
@@ -26,7 +26,8 @@ This is not a multiplayer/online mod. It should run offline, with its own save p
 1. Read [setup and dependency versions](docs/setup.md). Prepare an external build workspace and your own unpacked game plus matching local Vins package.
 2. Generate a blank cue inventory, fill in paths to recordings already present on your machine, and follow [soundtrack preparation](docs/soundtrack.md).
 3. Generate local routes, build the overlay and verify it using [building and installation](docs/build.md).
-4. Use [validation and troubleshooting](docs/validation.md) before trying a new package in your normal mod profile.
+4. Optionally build an [exploration rotation](docs/exploration.md) using additional authorized local recordings.
+5. Use [validation and troubleshooting](docs/validation.md) before trying a new package in your normal mod profile.
 
 All commands below are run from the repository on Windows. The workspace must be outside this checkout.
 

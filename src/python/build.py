@@ -102,13 +102,18 @@ def verify(root):
     extended = json.loads((candidate / "custom-route-manifest.json").read_text())
     expected = {}
     for route in initial["routes"]:
-        expected[route["source_id"]] = route["sha256"]
+        old = expected.setdefault(route["source_id"], route["sha256"])
+        if old != route["sha256"]:
+            raise ValueError("Conflicting output source IDs")
     for route in extended["routes"]:
         for track in route["tracks"]:
             old = expected.setdefault(track["source"], track["sha256"])
             if old != track["sha256"]:
                 raise ValueError("Conflicting output source IDs")
-    actual = {int(path.stem): sha256(path) for path in (package / "sd/wem").rglob("*.wem")}
+    media_files = list((package / "sd/wem").rglob("*.wem"))
+    actual = {int(path.stem): sha256(path) for path in media_files}
+    if len(actual) != len(media_files):
+        raise ValueError("Duplicate numeric source IDs in package")
     if actual != expected:
         raise ValueError("Media package hashes do not match generated mapping.")
     if initial["cues"] + extended["cues"] != 284:
@@ -117,12 +122,12 @@ def verify(root):
         if not (package / required).is_file():
             raise FileNotFoundError(required)
     allowed = {".wem", ".bnk", ".dcx", ".bin", ".dll"}
-    files = {}
-    for path in package.rglob("*"):
+    files = []
+    for path in sorted(package.rglob("*")):
         if path.is_file():
             if path.suffix.lower() not in allowed:
                 raise ValueError(f"Unexpected packaged file: {path.name}")
-            files[path.relative_to(package).as_posix()] = sha256(path)
+            files.append({"path": path.relative_to(package).as_posix(), "sha256": sha256(path), "bytes": path.stat().st_size})
     report = {"cue_count": 284, "media_count": len(actual), "files": files}
     (candidate / "package-verification.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"Verified 284 cues, {len(actual)} output WEM IDs, {len(files)} locally generated package files.")
@@ -139,9 +144,13 @@ def main():
     encode = sub.add_parser("convert")
     encode.add_argument("--inventory", required=True)
     encode.add_argument("--music-root", required=True)
+    encode.add_argument("--target", type=float, default=-16.0)
+    encode.add_argument("--workers", type=int, default=6)
     sub.add_parser("plan")
     sub.add_parser("package")
     sub.add_parser("verify")
+    sub.add_parser("field-fix", help="Upgrade old field/AI event clones into a separate overlay; requires preserved baseline and old package")
+    sub.add_parser("self-test-field", help="Run synthetic field feedback and native reset regression")
     args = parser.parse_args()
     root = workspace(args.workspace)
     os.environ["ELDEN_MUSIC_WORKSPACE"] = str(root)
@@ -153,13 +162,15 @@ def main():
     elif args.command == "prepare":
         prepare(root, args.game, args.vins)
     elif args.command == "convert":
-        convert(args.inventory, args.music_root)
+        convert(args.inventory, args.music_root, args.target, args.workers)
     elif args.command == "plan":
         plan(root)
     elif args.command == "package":
         package(root)
     elif args.command == "verify":
         verify(root)
+    elif args.command in ("field-fix", "self-test-field"):
+        dotnet("game-patch", root, "--" + args.command)
 
 if __name__ == "__main__":
     main()

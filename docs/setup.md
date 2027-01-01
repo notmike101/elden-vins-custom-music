@@ -45,6 +45,8 @@ Create the workspace outside this repository. Put the following upstream tools/f
 
 Keep the complete upstream tool distributions beside their executables; some need runtime dependencies or resource files. Obtain the XML from Smithbox's ER parameter definition at src/Smithbox.Data/Assets/PARAM/ER/Defs/WwiseValueToStrConvertParamFormat.xml and map labels from DarkScript3/Resources/er-common.MapName.txt. Neither file is included in this repo. Use an appropriate revision if the latest metadata changed.
 
+The pinned SoulsFormatsNEXT revision requires two small compatibility adjustments for the tested local game: allow the alternate KRAK DCX header value and treat the older Oodle logging export as optional. After cloning that exact revision into the external workspace, run `python src/python/compat_soulsformats.py --workspace $work`. It validates the revision and both source shapes before writing and is repeatable. The upstream checkout and its build output remain local; nothing is bundled here.
+
 FFmpeg must be on PATH, or set FFMPEG to its full executable path. Verify it responds to ffmpeg -version. The WEM encoder must already be built (the converter refuses to rely on its automatic build). The .NET build uses the external source project; restore its declared NuGet dependencies normally. No music acquisition is performed.
 
 ## Local game inputs
