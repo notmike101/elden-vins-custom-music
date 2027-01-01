@@ -42,7 +42,7 @@ For every local recording:
 2. Apply the difference between target and measured loudness as a constant gain. This preserves dynamic contrast. Only if the expected true peak is above the processing ceiling (-2 dBTP by default) insert a latency-compensated, oversampled 192 kHz peak limiter; no automatic make-up gain or extra compression.
 3. Encode a new WEM with the same sample rate, channels and exact frame length and the caller's quality setting.
 4. Independently decode the resulting WEM, verify its format and exact length, and re-measure the full decoded waveform. Accept only when integrated loudness matches the target within +/-0.5 LUFS and measured true peak is at or below -1 dBTP. If necessary, adjust gain and ceiling and repeat, failing explicitly after five attempts. Source files are checksum-verified again and never modified.
-5. Save new hashes, byte counts, old/new loudness, true peak, loudness ranges, applied gain, processing ceiling and whether limiter was used. Valid sidecars permit safe restart with matching settings. A partial/conflicting output causes an explicit failure instead of overwriting it.
+5. Save new hashes, byte counts, old/new loudness, true peak, loudness ranges, applied gain, processing ceiling and whether limiter was used. Valid sidecars permit safe restart only when the source checksum, prior/current WEM checksums and byte counts, loudness target, sample count, sample rate, channels and encoder quality match. Changed encoding settings require a fresh output directory rather than silently reusing stale media. A partial/conflicting output causes an explicit failure instead of overwriting it.
 
 ## Installing into a locally built Wwise bank
 

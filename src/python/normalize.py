@@ -107,21 +107,25 @@ def normalize_record(record: dict, args: argparse.Namespace) -> dict:
     source_hash = sha(src)
     if source_hash != record['source_sha256']:
         raise ValueError(f'Local input checksum changed: {key}')
+    frames = record['sample_count']
+    if (record['sample_rate'], record['channels']) != (48000, 2) or frames <= 0:
+        raise ValueError(f'Invalid input metadata: {key}')
     output = args.output / 'media' / record['wem']
     sidecar = output.with_suffix('.json')
     if sidecar.exists() and output.exists():
         existing = json.loads(sidecar.read_text(encoding='utf-8'))
         n = existing['normalization']
+        encoding_fields = ('sample_count', 'sample_rate', 'channels', 'quality')
         if (n['target_lufs'] == args.target and n['previous_wem_sha256'] == old_hash
-            and existing['source_sha256'] == source_hash and existing['wem_sha256'] == sha(output)):
+            and n['previous_wem_bytes'] == record['wem_bytes']
+            and all(existing.get(field) == record[field] for field in encoding_fields)
+            and existing['source_sha256'] == source_hash and existing['wem_sha256'] == sha(output)
+            and existing['wem_bytes'] == output.stat().st_size):
             return existing
         raise ValueError(f'Output exists with different settings or checksum: {key}')
     if output.exists() or sidecar.exists():
         raise ValueError(f'Partial previous output: {key}')
     before = measure(args.ffmpeg, src)
-    frames = record['sample_count']
-    if (record['sample_rate'], record['channels']) != (48000, 2) or frames <= 0:
-        raise ValueError(f'Invalid input metadata: {key}')
     gain, limit = gain_plan(before.integrated, before.true_peak, args.target, -2.0)
     ceiling = -2.0
     with tempfile.TemporaryDirectory(prefix='normalize-', dir=args.output) as td:
