@@ -72,6 +72,7 @@ def main():
     p.add_argument('--packer',required=True,type=Path)
     p.add_argument('--exploration-manifest',type=Path)
     p.add_argument('--exploration-media-dir',type=Path)
+    p.add_argument('--field-events',type=Path,help='Optional verified event overlay produced by the field-fix command')
     p.add_argument('--archive-keys',nargs='*',default=[],type=Path)
     args=p.parse_args()
     if args.output.exists(): raise FileExistsError(args.output)
@@ -80,11 +81,21 @@ def main():
     if not (base/'sd/cs_smain.bnk').is_file(): raise ValueError('Source package missing bank')
     out=workspace(args.output)
     normal=args.normalization_dir.resolve(strict=True)
-    sources=[base,normal]+([args.exploration_media_dir.resolve(strict=True)] if args.exploration_media_dir else [])
+    sources=[base,normal]+([args.field_events.resolve(strict=True)] if args.field_events else [])+([args.exploration_media_dir.resolve(strict=True)] if args.exploration_media_dir else [])
     if any(out.is_relative_to(x) or x.is_relative_to(out) for x in sources):
         raise ValueError('Output must be separate from inputs')
     package=out/'package';shutil.copytree(base,package)
     before={r['path']:r for r in files(base)}
+    field_paths=set()
+    if args.field_events:
+        for source in sorted(args.field_events.glob('*.emevd.dcx')):
+            relative='event/'+source.name
+            dest=inside(package,relative)
+            if not dest.is_file():raise ValueError('Unexpected map in field event overlay')
+            shutil.copyfile(source,dest)
+            checked_file(dest,source.stat().st_size,sha(source))
+            field_paths.add(relative)
+        if not field_paths:raise ValueError('Empty field event overlay')
     overlay=read(normal/'package-overlay.json')
     for row in overlay:
         source=inside(normal/'overlay',row['path']); dest=inside(package,row['path'])
@@ -126,10 +137,10 @@ def main():
     verify_readback(data,actual,report or {'new_ids': [], 'gates': []})
     assert {p.name:sha(p) for p in (out/'original').glob('*.wem')} == {p.name:sha(p) for p in (out/'verification').glob('*.wem')}
     nrefs=verify_normalized(actual,overlay,targets)
-    after=files(package);idx={r['path']:r for r in after};allowed={r['path']for r in overlay}|{'sd/cs_smain.bnk'}
+    after=files(package);idx={r['path']:r for r in after};allowed={r['path']for r in overlay}|{'sd/cs_smain.bnk'}|field_paths
     assert all(idx[k]==v for k,v in before.items() if k not in allowed)
     for row in overlay:checked_file(inside(package,row['path']),row['bytes'],row['sha256'])
     write(out/'package-manifest.json',after)
-    print(json.dumps({'package':str(package),'files':len(after),'bytes':sum(x['bytes'] for x in after),'normalized_sources':len(overlay),'normalized_references':nrefs,'exploration_sources':len(report['media']) if report else 0,'bank_sha256':sha(package/'sd/cs_smain.bnk')},indent=2))
+    print(json.dumps({'package':str(package),'files':len(after),'bytes':sum(x['bytes'] for x in after),'field_event_files':len(field_paths),'normalized_sources':len(overlay),'normalized_references':nrefs,'exploration_sources':len(report['media']) if report else 0,'bank_sha256':sha(package/'sd/cs_smain.bnk')},indent=2))
 
 if __name__=='__main__':main()

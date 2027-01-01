@@ -149,6 +149,8 @@ def main():
     sub.add_parser("plan")
     sub.add_parser("package")
     sub.add_parser("verify")
+    sub.add_parser("field-fix", help="Upgrade old event clones into a separate overlay; requires preserved baseline and old package")
+    sub.add_parser("self-test-field", help="Run synthetic field feedback regression")
     args = parser.parse_args()
     root = workspace(args.workspace)
     os.environ["ELDEN_MUSIC_WORKSPACE"] = str(root)
@@ -167,6 +169,8 @@ def main():
         package(root)
     elif args.command == "verify":
         verify(root)
+    elif args.command in ("field-fix", "self-test-field"):
+        dotnet("game-patch", root, "--" + args.command)
 
 if __name__ == "__main__":
     main()

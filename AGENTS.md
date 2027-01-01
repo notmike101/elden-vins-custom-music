@@ -9,6 +9,7 @@ Source files are under src/python and src/dotnet; the compatibility profile is p
 ## Commands
 
 - Pure Python regressions: python -m unittest discover -s tests -v
+- Synthetic C# field regression: python src/python/build.py --workspace <external workspace> self-test-field
 - CLI discovery: python src/python/build.py --help
 - Full isolated build: follow docs/setup.md and docs/build.md with authorized local assets, the correct versions, and an external workspace.
 

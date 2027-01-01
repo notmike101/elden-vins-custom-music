@@ -6,13 +6,13 @@ Build your own local soundtrack package for **Elden Vins**, an Elden Ring + Shad
 
 ## Current status
 
-Development preview. The initial implementation routes 283 boss/encounter cues and one title-menu cue for Elden Ring 1.17.2 with Elden Vins 1.9.1 and Mod Engine 3 0.14.0. It has been tested on Steam Deck in isolated offline profiles. The title menu and representative boss/field-boss playback were verified in the initial prototype; **sustained field-boss playback is not yet reliable**. Loudness normalization and a rotating open-world exploration playlist are implemented in the build tooling; sustained native behavior is still being validated. This repository is the source-only foundation, not a claim that every encounter has been playtested.
+Development preview. The initial implementation routes 283 boss/encounter cues and one title-menu cue for Elden Ring 1.17.2 with Elden Vins 1.9.1 and Mod Engine 3 0.14.0. It has been tested on Steam Deck in isolated offline profiles. The title menu and representative boss/field-boss playback were verified in the initial prototype. The initial preview had a field-boss early-stop regression; this update replaces the circular field-BGM check and has demonstrated 116 seconds of continuous, advancing playback during a representative Tree Sentinel fight. The retry and broader encounter matrix remain under validation. Loudness normalization and a rotating open-world exploration playlist are implemented in the build tooling; sustained native behavior is still being validated. This repository is the source-only foundation, not a claim that every encounter has been playtested.
 
 | Feature | Status |
 |---|---|
 | Main bosses and supported phases | Routed; representative native tests |
 | Dungeon/evergaol/Vins-specific encounters | Route generation and patch readback implemented |
-| Open-world field bosses | Known intermittent/early-stop issue; under investigation |
+| Open-world field bosses | [Feedback-loop fix](docs/field-bosses.md); representative sustained playback demonstrated |
 | Title menu | Native playback demonstrated |
 | Local audio conversion and independent WEM decode | Implemented |
 | Loudness matching | Source normalization, decoded verification and static bank gain compensation |

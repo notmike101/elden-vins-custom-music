@@ -30,7 +30,7 @@ python src/python/build.py --workspace $work package
 python src/python/build.py --workspace $work verify
 ~~~
 
-The builder normalizes local audio during conversion, compensates static track gains during packaging, prepares the major/menu bank, patches the effective Vins regulation and events, extends the bank with per-encounter routes, carries out known phase changes and writes a file-hash verification report. It refuses pre-existing candidate directories.
+The builder normalizes local audio during conversion, compensates static track gains during packaging, prepares the major/menu bank, patches the effective Vins regulation and events, extends the bank with per-encounter routes, applies the field-boss feedback correction and carries out known phase changes and writes a file-hash verification report. It refuses pre-existing candidate directories.
 
 The private output directory is:
 
@@ -63,4 +63,4 @@ The tooling does not create or edit your ME3 profile, disable security software,
 
 ## 6. Validate before normal use
 
-Follow [validation and troubleshooting](validation.md). At this preview stage, field-boss sustained playback is a known flaw, so do not present this version as a fully validated release. Keep the last known working local profile and package for rollback. Never switch an in-progress campaign or your normal save to an unverified package.
+Follow [validation and troubleshooting](validation.md). The field-boss feedback correction has passed representative native playback; this preview is not a claim of exhaustive validation. See [field boss diagnostics](field-bosses.md). Keep the last known working local profile and package for rollback. Never switch an in-progress campaign or your normal save to an unverified package.

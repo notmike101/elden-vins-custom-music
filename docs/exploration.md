@@ -40,7 +40,7 @@ Apply this patch **last**, after field-boss and normalized boss/media size corre
 
 ## Integrated upgrade for existing packages
 
-For an earlier locally generated package, use `src/python/build_candidate.py --help` for the one-step normalization overlay plus exploration composition. Supply the independently verified normalized package-overlay output, the existing local package, the local packer, and optional exploration manifest/media/archive lists. It clones the package, validates original and replacement hashes, updates media sizes, applies exploration last and equalizes static leaf gain before pack/readback. The integrated build uses -4 dB effective static gain for exploration; the standalone exploration patch uses -4.5 dB. The source-normalization target remains approximately -20 LUFS. It never modifies the original package.
+For an earlier locally generated package, use `src/python/build_candidate.py --help` for the one-step normalization overlay plus exploration composition. Supply the independently verified normalized package-overlay output, the existing local package, the local packer, and optional exploration manifest/media/archive lists. Pass `--field-events` with the separate checked overlay produced by [field-fix](field-bosses.md) when upgrading an old field package. It clones the package, validates original and replacement hashes, updates media sizes, applies exploration last and equalizes static leaf gain before pack/readback. The integrated build uses -4 dB effective static gain for exploration; the standalone exploration patch uses -4.5 dB. The source-normalization target remains approximately -20 LUFS. It never modifies the original package.
 
 ## Scope and safety
 
@@ -67,3 +67,5 @@ Native gameplay acceptance must use an isolated copied save/profile and current 
 5. Repeat with the verified locally supplied exploration tracks and normalized boss soundtrack before deploying. Never install the synthetic test-tone package in the live profile.
 
 If the source library lacks fitting songs, do not substitute heavy boss music silently. Obtain explicit suitable local audio first or omit exploration from the actual deployed profile; the configurable rotation remains ready for verified tracks.
+
+A full local 20-track playlist (2 hours, 31 minutes, 35 seconds of distinct original instrumental recordings) was independently encoded and verified at -20.1 to -19.9 LUFS, with maximum true peak -5.1 dBTP. It was packed and independently read back with the corrected event overlay and normalized soundtrack. That candidate contained 496 local package files, 295 custom WEM sources, and 1,846,119,527 bytes. These measurements describe one specific authorized local build, not a guaranteed size or downloadable release. No media, manifests, game assets, or native captures are distributed. Native rotation and interruption tests are still needed; structural validation alone is not proof that all transitions play correctly.

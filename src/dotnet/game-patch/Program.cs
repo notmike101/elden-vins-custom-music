@@ -3,6 +3,79 @@ using SoulsFormats.Cryptography;
 using System.Text.Json;
 var root=Path.GetFullPath(args[0]);
 var baseline=Path.Combine(root,"deck-baseline");
+if(args.Length>1&&args[1]=="--self-test-field"){
+ var ev=new EMEVD.Event(1,EMEVD.Event.RestBehaviorType.Restart);
+ foreach(byte group in new byte[]{1,2,2}){
+  var idx=ev.Instructions.Count;
+  ev.Instructions.Add(new EMEVD.Instruction(3,33,new byte[]{group,0,0,0,0,0,0,0,1,0,0,0}));
+  ev.Parameters.Add(new EMEVD.Parameter(idx,4,8,4));
+ }
+ ev.Instructions.Add(new EMEVD.Instruction(4,0,new byte[]{0,0,0,0}));
+ var unrelated=ev.Instructions[3];
+ FixFieldFeedback(ev);
+ for(int i=0;i<3;i++){
+  var ins=ev.Instructions[i];var prm=ev.Parameters[i];
+  if(ins.Bank!=3||ins.ID!=3||BitConverter.ToUInt32(ins.ArgData,4)!=10000||
+    BitConverter.ToSingle(ins.ArgData,12)!=(i==0?120f:160f)||prm.TargetStartByte!=8||
+    prm.SourceStartByte!=0||prm.ByteCount!=4||prm.InstructionIndex!=i)
+   throw new Exception("Synthetic field feedback test failed");
+ }
+ if(!ReferenceEquals(unrelated,ev.Instructions[3])||ev.Instructions.Count!=4)
+  throw new Exception("Unrelated instruction changed");
+ try{FixFieldFeedback(ev);throw new Exception("Expected stale clone to fail");}
+ catch(InvalidDataException){}
+ Console.WriteLine("Synthetic field conditions, retained instructions and stale-shape refusal verified.");
+ return;
+}
+if(args.Length>1&&args[1]=="--field-fix"){
+ var src=Path.Combine(root,"custom-full-candidate","package","event");
+ var dst=Path.Combine(root,"field-fixed-events");
+ if(Directory.Exists(dst))throw new IOException("Field patch destination already exists");
+ Oodle.SearchPaths.Add(Path.Combine(baseline,"game"));
+ using var fieldPlan=JsonDocument.Parse(File.ReadAllText(Path.Combine(baseline,"custom-full-plan.json")));
+ var fields=fieldPlan.RootElement.GetProperty("plan").EnumerateArray()
+  .Where(a=>a.TryGetProperty("field_patches",out _))
+  .SelectMany(a=>a.GetProperty("field_patches").EnumerateArray().Select(p=>new{
+   map=p.GetProperty("map").GetString()!, local=p.GetProperty("local_event").GetInt64()})).ToArray();
+ if(fields.Length==0)throw new InvalidDataException("No field event clones found");
+ Directory.CreateDirectory(dst);
+ foreach(var group in fields.GroupBy(x=>x.map)){
+  if(Path.GetFileName(group.Key)!=group.Key||!group.Key.EndsWith(".emevd.dcx"))
+   throw new InvalidDataException("Invalid map name");
+  var doc=EMEVD.Read(Path.Combine(src,group.Key));
+  foreach(var field in group)FixFieldFeedback(doc.Events.Single(x=>x.ID==field.local));
+  var outputPath=Path.Combine(dst,group.Key);var fingerprint=EventFingerprint(doc);
+  doc.Write(outputPath);
+  if(EventFingerprint(EMEVD.Read(outputPath))!=fingerprint)throw new Exception("Field reread mismatch "+group.Key);
+ }
+ Console.WriteLine($"Verified {fields.Length*3} corrected feedback conditions in {fields.Length} clones across {fields.Select(x=>x.map).Distinct().Count()} maps.");
+ return;
+}
+// Native Field Battle BGM Active goes false once custom music starts. A cloned
+// event that checks this state tears down its own music shortly after starting.
+// Preserve the original AI/combat/death/rest/retry lifecycle; replace only the
+// three circular feedback conditions with proximity to the exact actor.
+void FixFieldFeedback(EMEVD.Event clone){
+ var affected=new List<(int index, EMEVD.Instruction old, EMEVD.Parameter parameter)>();
+ for(int i=0;i<clone.Instructions.Count;i++){
+  var old=clone.Instructions[i];
+  if(old.Bank!=3||old.ID!=33)continue;
+  var prm=clone.Parameters.Single(x=>x.InstructionIndex==i);
+  if(prm.TargetStartByte!=4||prm.SourceStartByte!=8||prm.ByteCount!=4||
+    old.ArgData.Length!=12||old.ArgData[8]!=1)
+   throw new InvalidDataException("Unexpected native field condition");
+  affected.Add((i,old,prm));
+ }
+ if(affected.Count!=3)throw new InvalidDataException($"Expected 3 field conditions in {clone.ID}, found {affected.Count}");
+ foreach(var (index,old,prm) in affected){
+  byte groupId=old.ArgData[0];
+  float radius=groupId==1?120f:160f;
+  uint[] words={(uint)groupId|0x100u,10000,0,BitConverter.SingleToUInt32Bits(radius),1};
+  clone.Instructions[index]=new EMEVD.Instruction(3,3,words.SelectMany(BitConverter.GetBytes).ToArray()){Layer=old.Layer};
+  prm.TargetStartByte=8;prm.SourceStartByte=0;
+ }
+}
+
 if(args.Length>1&&args[1]=="--phase-fix"){
  var src=Path.Combine(root,"custom-full-candidate","package","event");var dst=Path.Combine(root,"phase-fixed-events");if(Directory.Exists(dst))throw new IOException("phase patch destination already exists");Directory.CreateDirectory(dst);Oodle.SearchPaths.Add(Path.Combine(baseline,"game"));
  EMEVD.Instruction Raw(int bank,int id,params uint[] words)=>new EMEVD.Instruction(bank,id,words.SelectMany(BitConverter.GetBytes).ToArray());
@@ -82,6 +155,7 @@ foreach(var map in patchedMaps){
    }
   }
   foreach(var prm in fieldTemplate.Parameters)clone.Parameters.Add(new EMEVD.Parameter(mapIndex[(int)prm.InstructionIndex],prm.TargetStartByte,prm.SourceStartByte,prm.ByteCount){UnkID=prm.UnkID});
+  FixFieldFeedback(clone);
   // Existing skip instructions never jump across an insertion except to the display instruction itself. Verify all actual skip distances remain equivalent.
   foreach(int i in (templateId==90005871?new[]{13,25,27,28,31,42,54,56,57,60}:new[]{13,23,25,26,29,38,48,50,51,54})){
    var source=fieldTemplate.Instructions[i];int target=i+1+source.ArgData[0];if(target>=fieldTemplate.Instructions.Count||mapIndex[target]-mapIndex[i]!=target-i)throw new Exception("field skip distance changed "+i);

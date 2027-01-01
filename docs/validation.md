@@ -39,7 +39,7 @@ Earlier prototype evidence showed the menu and representative boss/field source 
 
 **All custom audio is silent:** check the actual ME3 overlay priority, source IDs and dependency order in the Wwise HIRC graph. Re-decoding alone does not prove native playback.
 
-**Track starts then stops in a field fight:** this is the initial preview's known defect. Preserve diagnostic evidence in the private workspace, reproduce with a bounded test, and identify the exact stop/reset path before changing the route. Check both native healthbar and AI engagement routes. Do not disable normal game events blindly.
+**Track starts then stops in a field fight:** the initial preview contained a self-cancelling native Field Battle BGM Active condition. See [the field feedback correction and upgrade](field-bosses.md). Preserve private diagnostic evidence, identify the exact stop/reset path, and check both native healthbar and AI routes if a problem persists. Do not disable unrelated game events blindly.
 
 **Wrong encounter plays:** confirm the actor, effective event map, exact state and route. Duplicate enemy names are insufficient. A mod version change can alter the callsite.
 
