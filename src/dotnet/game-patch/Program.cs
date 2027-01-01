@@ -24,7 +24,23 @@ if(args.Length>1&&args[1]=="--self-test-field"){
   throw new Exception("Unrelated instruction changed");
  try{FixFieldFeedback(ev);throw new Exception("Expected stale clone to fail");}
  catch(InvalidDataException){}
- Console.WriteLine("Synthetic field conditions, retained instructions and stale-shape refusal verified.");
+
+ EMEVD.Instruction Reset(int parameter,int state)=>new EMEVD.Instruction(2010,10,BitConverter.GetBytes(parameter).Concat(BitConverter.GetBytes(state)).ToArray());
+ var fieldStop=new EMEVD.Event(2,EMEVD.Event.RestBehaviorType.Restart);
+ fieldStop.Instructions.AddRange(new[]{Reset(123,0),Reset(123,-2),Reset(456,-2),Reset(123,-2)});
+ FixFieldReset(fieldStop,123,false);
+ if(!fieldStop.Instructions.Select(ins=>BitConverter.ToInt32(ins.ArgData,4)).SequenceEqual(new[]{0,-1,-2,-1}))
+  throw new Exception("Synthetic field reset failed");
+ var aiStop=new EMEVD.Event(3,EMEVD.Event.RestBehaviorType.Restart);
+ aiStop.Instructions.AddRange(new[]{Reset(123,0),Reset(123,-1),new EMEVD.Instruction(1001,0,new byte[4]),Reset(123,-2),new EMEVD.Instruction(1000,4,new byte[4])});
+ var wait=aiStop.Instructions[2];var restart=aiStop.Instructions[4];
+ FixFieldReset(aiStop,123,true);
+ if(aiStop.Instructions.Count!=4||BitConverter.ToInt32(aiStop.Instructions[1].ArgData,4)!=-1||
+   !ReferenceEquals(wait,aiStop.Instructions[2])||!ReferenceEquals(restart,aiStop.Instructions[3]))
+  throw new Exception("Synthetic AI reset failed");
+ try{FixFieldReset(aiStop,123,true);throw new Exception("Expected stale AI stop shape to fail");}
+ catch(InvalidDataException){}
+ Console.WriteLine("Synthetic field feedback, native reset, AI exit, retained instructions and stale-shape refusal verified.");
  return;
 }
 if(args.Length>1&&args[1]=="--field-fix"){
@@ -33,22 +49,29 @@ if(args.Length>1&&args[1]=="--field-fix"){
  if(Directory.Exists(dst))throw new IOException("Field patch destination already exists");
  Oodle.SearchPaths.Add(Path.Combine(baseline,"game"));
  using var fieldPlan=JsonDocument.Parse(File.ReadAllText(Path.Combine(baseline,"custom-full-plan.json")));
- var fields=fieldPlan.RootElement.GetProperty("plan").EnumerateArray()
-  .Where(a=>a.TryGetProperty("field_patches",out _))
+ var entries=fieldPlan.RootElement.GetProperty("plan").EnumerateArray().ToArray();
+ var fields=entries.Where(a=>a.TryGetProperty("field_patches",out _))
   .SelectMany(a=>a.GetProperty("field_patches").EnumerateArray().Select(p=>new{
-   map=p.GetProperty("map").GetString()!, local=p.GetProperty("local_event").GetInt64()})).ToArray();
+   map=p.GetProperty("map").GetString()!,local=p.GetProperty("local_event").GetInt64(),param=a.GetProperty("new_param").GetInt32(),ai=false})).ToArray();
+ var ais=entries.Where(a=>a.TryGetProperty("ai_patches",out _))
+  .SelectMany(a=>a.GetProperty("ai_patches").EnumerateArray().Select(p=>new{
+   map=p.GetProperty("map").GetString()!,local=p.GetProperty("local_event").GetInt64(),param=a.GetProperty("new_param").GetInt32(),ai=true})).ToArray();
  if(fields.Length==0)throw new InvalidDataException("No field event clones found");
  Directory.CreateDirectory(dst);
- foreach(var group in fields.GroupBy(x=>x.map)){
+ foreach(var group in fields.Concat(ais).GroupBy(x=>x.map)){
   if(Path.GetFileName(group.Key)!=group.Key||!group.Key.EndsWith(".emevd.dcx"))
    throw new InvalidDataException("Invalid map name");
   var doc=EMEVD.Read(Path.Combine(src,group.Key));
-  foreach(var field in group)FixFieldFeedback(doc.Events.Single(x=>x.ID==field.local));
+  foreach(var item in group){
+   var ev=doc.Events.Single(x=>x.ID==item.local);
+   if(!item.ai)FixFieldFeedback(ev);
+   FixFieldReset(ev,item.param,item.ai);
+  }
   var outputPath=Path.Combine(dst,group.Key);var fingerprint=EventFingerprint(doc);
   doc.Write(outputPath);
   if(EventFingerprint(EMEVD.Read(outputPath))!=fingerprint)throw new Exception("Field reread mismatch "+group.Key);
  }
- Console.WriteLine($"Verified {fields.Length*3} corrected feedback conditions in {fields.Length} clones across {fields.Select(x=>x.map).Distinct().Count()} maps.");
+ Console.WriteLine($"Verified {fields.Length*3} corrected feedback conditions, {fields.Length*2} native reset operands and {ais.Length} removed deliberate-silence instructions in {fields.Length+ais.Length} event clones across {fields.Concat(ais).Select(x=>x.map).Distinct().Count()} maps.");
  return;
 }
 // Native Field Battle BGM Active goes false once custom music starts. A cloned
@@ -87,6 +110,27 @@ if(args.Length>1&&args[1]=="--phase-fix"){
  Rewrite("m28_00_00_00.emevd.dcx",d=>{var e=d.Events.Single(z=>z.ID==28002830);if(e.Instructions[12].Bank!=1001||e.Instructions[12].ID!=1||e.Instructions[13].Bank!=1003||e.Instructions[13].ID!=1||!e.Parameters.Any(z=>z.InstructionIndex==13&&z.SourceStartByte==20))throw new InvalidDataException("Midra phase check");Insert(e,13,Raw(1003,1,0x101,28002802),Music(830100,0));});
  Rewrite("m60_42_55_00.emevd.dcx",d=>{const uint id=90830150,actor=1042550800;if(d.Events.Any(x=>x.ID==id))throw new Exception("phase monitor collision");var e=new EMEVD.Event(id,EMEVD.Event.RestBehaviorType.Restart);uint F(float f)=>BitConverter.SingleToUInt32Bits(f);e.Instructions.AddRange(new[]{Raw(2000,2,0),Raw(4,9,1,actor,3,F(1)),Raw(4,7,1,actor,1,F(1)),Raw(4,0,1,actor,0,F(1)),Raw(4,2,1,actor,5,F(.55f),0,F(1)),Raw(3,3,0x101,10000,actor,F(150),1),Raw(4,0,1,10000,0,F(1)),Raw(0,0,0x00010100),Raw(1001,0,F(1.2f)),Music(830150,1),Raw(4,9,2,actor,3,F(1)),Raw(4,7,2,actor,1,F(1)),Raw(3,3,0x102,10000,actor,F(150),1),Raw(0,0,0x000200ff),Raw(4,0,0xff,actor,1,F(1)),Raw(4,0,0xff,10000,1,F(1)),Raw(0,0,0x00ff0100),Raw(1000,4,1)});var init=d.Events.Single(z=>z.ID==0);Insert(init,0,Raw(2000,0,0,id,0));d.Events.Add(e);});
  return;
+}
+// Native instruction -1 releases a custom boss route to ordinary outdoor BGM.
+// -2 requests deliberate silence and must remain intact for non-generated cases.
+void FixFieldReset(EMEVD.Event ev,int parameter,bool ai){
+ var stops=ev.Instructions.Select((ins,index)=>(ins,index)).Where(x=>
+  x.ins.Bank==2010&&x.ins.ID==10&&x.ins.ArgData.Length==8&&
+  BitConverter.ToInt32(x.ins.ArgData,0)==parameter&&BitConverter.ToInt32(x.ins.ArgData,4)==-2).ToArray();
+ if(stops.Length!=(ai?1:2))throw new InvalidDataException("Unexpected generated field/AI stop count "+ev.ID);
+ if(ai){
+  var stop=stops[0];
+  if(ev.Parameters.Count!=0||stop.index<2)throw new InvalidDataException("AI lifecycle shape mismatch "+ev.ID);
+  var prior=ev.Instructions[stop.index-2];
+  if(prior.Bank!=2010||prior.ID!=10||prior.ArgData.Length!=8||
+    BitConverter.ToInt32(prior.ArgData,0)!=parameter||BitConverter.ToInt32(prior.ArgData,4)!=-1)
+   throw new InvalidDataException("AI lifecycle reset mismatch "+ev.ID);
+  ev.Instructions.RemoveAt(stop.index);
+ }else{
+  if(stops.Any(x=>ev.Parameters.Any(p=>p.InstructionIndex==x.index)))
+   throw new InvalidDataException("Field stop parameter mismatch "+ev.ID);
+  foreach(var stop in stops)BitConverter.GetBytes(-1).CopyTo(stop.ins.ArgData,4);
+ }
 }
 var output=Path.Combine(root,args.Length>1?args[1]:"custom-common-candidate","package");
 if(Directory.Exists(output))throw new IOException("candidate path already exists");
@@ -156,6 +200,7 @@ foreach(var map in patchedMaps){
   }
   foreach(var prm in fieldTemplate.Parameters)clone.Parameters.Add(new EMEVD.Parameter(mapIndex[(int)prm.InstructionIndex],prm.TargetStartByte,prm.SourceStartByte,prm.ByteCount){UnkID=prm.UnkID});
   FixFieldFeedback(clone);
+  FixFieldReset(clone,x.newId,false);
   // Existing skip instructions never jump across an insertion except to the display instruction itself. Verify all actual skip distances remain equivalent.
   foreach(int i in (templateId==90005871?new[]{13,25,27,28,31,42,54,56,57,60}:new[]{13,23,25,26,29,38,48,50,51,54})){
    var source=fieldTemplate.Instructions[i];int target=i+1+source.ArgData[0];if(target>=fieldTemplate.Instructions.Count||mapIndex[target]-mapIndex[i]!=target-i)throw new Exception("field skip distance changed "+i);
@@ -188,6 +233,7 @@ foreach(var map in patchedMaps){
   }
   // Label 0 is an ordinary EMEVD jump target; both phase-abort and normal stop use it.
   Add(1014,0);Sound(-1);Wait(.3f);Sound(-2);Wait(.5f);Add(1000,4,1);
+  FixFieldReset(ev,x.newId,true);
   var initInst=Ins(2000,0,0,(uint)local,0);init.Instructions.Insert(0,initInst);foreach(var prm in init.Parameters)prm.InstructionIndex++;
   doc.Events.Add(ev);
  }

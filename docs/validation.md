@@ -28,7 +28,7 @@ Use an isolated offline game profile and test save. Do not use a personal save f
 | Multi-phase boss | Distinct expected phase switch; sustained next phase |
 | Standard field boss | Correct track continues throughout at least 90 seconds of engagement or until normal fight end |
 | AI engagement route | Correct track starts only when the target actually engages, clears on leaving the encounter |
-| Death or retreat | Fight music stops appropriately; no stuck state |
+| Death or retreat | Fight music stops appropriately; native release restores eligible outdoor music without movement or reload |
 | Retry/re-enter | Same assigned cue starts correctly again |
 | Exploration | With optional rotation enabled, noncombat track selection/advance works, combat preempts it and exploration resumes |
 | Mix/loudness | Measured integrated loudness and true peak are consistent and transitions sound balanced |
@@ -40,6 +40,8 @@ Earlier prototype evidence showed the menu and representative boss/field source 
 **All custom audio is silent:** check the actual ME3 overlay priority, source IDs and dependency order in the Wwise HIRC graph. Re-decoding alone does not prove native playback.
 
 **Track starts then stops in a field fight:** the initial preview contained a self-cancelling native Field Battle BGM Active condition. See [the field feedback correction and upgrade](field-bosses.md). Preserve private diagnostic evidence, identify the exact stop/reset path, and check both native healthbar and AI routes if a problem persists. Do not disable unrelated game events blindly.
+
+**Exploration stays silent after custom field combat:** confirm that the generated field/AI exit uses the native release instruction, not deliberate silence; see [field boss diagnostics](field-bosses.md). Do not replace the Wwise bank with guessed wildcard routes.
 
 **Wrong encounter plays:** confirm the actor, effective event map, exact state and route. Duplicate enemy names are insufficient. A mod version change can alter the callsite.
 
