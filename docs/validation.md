@@ -1,0 +1,46 @@
+# Validation and troubleshooting
+
+A successful build is necessary, not sufficient. Validate the native game behavior on an isolated profile and test save; the operating user's ordinary save is never a test fixture.
+
+## Build-time checks
+
+- Local audio source and output SHA256 hashes match the conversion manifest.
+- WEM is independently decoded at 48 kHz stereo with exact sample count.
+- Major-state planning identifies ambiguous/missing phases rather than silently reusing an unrelated cue.
+- Per-encounter actor/callsite observations agree with the local map data and exact expected instructions.
+- All unrelated regulation binder files remain byte-identical.
+- New/old regulation rows and patched event instructions survive re-read.
+- The re-decoded Wwise decision tree contains every new state and preserves pre-existing routes.
+- Media file identities and expected route IDs match the final package; the package contains no private scratch reports.
+
+Synthetic unit tests cover the input inventory boundary and normal workspace behavior. A build run using real authorized files is still needed to validate the external toolchain and compatibility profile.
+
+## Native test matrix
+
+Use an isolated offline game profile and test save. Do not use a personal save for automated tests; do not enter public multiplayer.
+
+| Case | Acceptance criterion |
+|---|---|
+| Startup/title menu | Correct custom track starts and remains audible; no bank load errors |
+| Major boss first phase | Correct track, continuous playback through an extended fight |
+| Multi-phase boss | Distinct expected phase switch; sustained next phase |
+| Standard field boss | Correct track continues throughout at least 90 seconds of engagement or until normal fight end |
+| AI engagement route | Correct track starts only when the target actually engages, clears on leaving the encounter |
+| Death or retreat | Fight music stops appropriately; no stuck state |
+| Retry/re-enter | Same assigned cue starts correctly again |
+| Exploration | After a future rotation implementation, noncombat track selection/advance works, combat preempts it and exploration resumes |
+| Mix/loudness | After normalization, measured integrated loudness and true peak are consistent and transitions sound balanced |
+
+Earlier prototype evidence showed the menu and representative boss/field source file opening and audio actually matching the expected local file, including a retry. It did not establish sustained playback of every field fight. User testing subsequently identified a field-music early-stop regression. Do not equate an open-file trace, short correlation match or correct state hash to an entirely working soundtrack.
+
+## Common problems
+
+**All custom audio is silent:** check the actual ME3 overlay priority, source IDs and dependency order in the Wwise HIRC graph. Re-decoding alone does not prove native playback.
+
+**Track starts then stops in a field fight:** this is the initial preview's known defect. Preserve diagnostic evidence in the private workspace, reproduce with a bounded test, and identify the exact stop/reset path before changing the route. Check both native healthbar and AI engagement routes. Do not disable normal game events blindly.
+
+**Wrong encounter plays:** confirm the actor, effective event map, exact state and route. Duplicate enemy names are insufficient. A mod version change can alter the callsite.
+
+**A package won't start:** validate the user-supplied unlock DLL's compatible version, package order, local game path and isolated save configuration. Do not change the user's unmodded profile as a workaround.
+
+**New version of Elden Ring or Vins:** regenerate a baseline for the exact installation, run all builders and native checks, and document the new compatibility profile rather than reusing potentially stale offsets.
