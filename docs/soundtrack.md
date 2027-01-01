@@ -37,3 +37,7 @@ The initial converter preserves normal audio dynamics but does not yet apply tar
 - WEM decoder disagreement: check the encoder and decoder versions. Do not ignore a duration mismatch.
 - Cache conflict: leave the original successful output intact. Use a fresh workspace for re-encoding or intentional source changes.
 - Multiple phases sharing a native container: the route planner reports the limitation. Assign one file to those cues or implement and verify distinct native state routing for that encounter.
+
+## Loudness
+
+The default local conversion targets -16 integrated LUFS for combat and title music, with independent decoded true peak at or below -1 dBTP. The separate exploration workflow uses a quieter target around -20 LUFS. See [normalization](normalization.md) for details.

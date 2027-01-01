@@ -5,7 +5,9 @@ A successful build is necessary, not sufficient. Validate the native game behavi
 ## Build-time checks
 
 - Local audio source and output SHA256 hashes match the conversion manifest.
-- WEM is independently decoded at 48 kHz stereo with exact sample count.
+- WEM is independently decoded at 48 kHz stereo with exact sample count; whole-file loudness and true peak meet the target.
+- Static gain and media byte sizes are checked against the independently packed/read-back bank.
+- Optional exploration structure has distinct rotation sources, validated collision-free IDs and preserved combat routes.
 - Major-state planning identifies ambiguous/missing phases rather than silently reusing an unrelated cue.
 - Per-encounter actor/callsite observations agree with the local map data and exact expected instructions.
 - All unrelated regulation binder files remain byte-identical.
@@ -28,8 +30,8 @@ Use an isolated offline game profile and test save. Do not use a personal save f
 | AI engagement route | Correct track starts only when the target actually engages, clears on leaving the encounter |
 | Death or retreat | Fight music stops appropriately; no stuck state |
 | Retry/re-enter | Same assigned cue starts correctly again |
-| Exploration | After a future rotation implementation, noncombat track selection/advance works, combat preempts it and exploration resumes |
-| Mix/loudness | After normalization, measured integrated loudness and true peak are consistent and transitions sound balanced |
+| Exploration | With optional rotation enabled, noncombat track selection/advance works, combat preempts it and exploration resumes |
+| Mix/loudness | Measured integrated loudness and true peak are consistent and transitions sound balanced |
 
 Earlier prototype evidence showed the menu and representative boss/field source file opening and audio actually matching the expected local file, including a retry. It did not establish sustained playback of every field fight. User testing subsequently identified a field-music early-stop regression. Do not equate an open-file trace, short correlation match or correct state hash to an entirely working soundtrack.
 
