@@ -46,3 +46,7 @@ Earlier prototype evidence showed the menu and representative boss/field source 
 **A package won't start:** validate the user-supplied unlock DLL's compatible version, package order, local game path and isolated save configuration. Do not change the user's unmodded profile as a workaround.
 
 **New version of Elden Ring or Vins:** regenerate a baseline for the exact installation, run all builders and native checks, and document the new compatibility profile rather than reusing potentially stale offsets.
+
+## Broader runtime sweep
+
+The current compatible route profile has 236 encounter groups and 281 phase states covering 274 unique custom boss media sources, plus the separately handled menu source. The planned isolated sweep distinguishes state/asset routing from native matched playback; it does not replace real fight, phase, death, retreat or retry tests. Report exact verified coverage and failures rather than treating a structural route count as proof that every fight works.
