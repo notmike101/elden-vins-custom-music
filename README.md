@@ -16,7 +16,7 @@ Development preview. The initial implementation routes 283 boss/encounter cues a
 | Title menu | Native playback demonstrated |
 | Local audio conversion and independent WEM decode | Implemented |
 | Loudness matching | Source normalization, decoded verification and static bank gain compensation |
-| Ambient exploration rotation | Opt-in builder, structural validation and native synthetic playlist cycling demonstrated; interruption checks pending |
+| Ambient exploration rotation | Opt-in builder, structural validation and native synthetic playlist cycling and boss interruption demonstrated; broader checks pending |
 | Standalone release / vanilla-only profile | Not yet supported |
 
 This is not a multiplayer/online mod. It should run offline, with its own save profile. Never replace your unmodded game installation or your normal save.
